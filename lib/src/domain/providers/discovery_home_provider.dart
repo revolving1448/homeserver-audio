@@ -7,6 +7,8 @@ import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 
+const speedDialItemLimit = 27;
+
 final speedDialSongsProvider = FutureProvider.autoDispose<List<LibraryItem>>((
   ref,
 ) async {
@@ -15,7 +17,7 @@ final speedDialSongsProvider = FutureProvider.autoDispose<List<LibraryItem>>((
   final history = ref.watch(playHistoryDatabaseProvider);
   final rows = await history.topPlayed(
     window: const Duration(days: 90),
-    limit: 12,
+    limit: speedDialItemLimit,
   );
   if (rows.isEmpty) {
     // A new installation can still use the server's real play counts.
@@ -26,7 +28,7 @@ final speedDialSongsProvider = FutureProvider.autoDispose<List<LibraryItem>>((
             sort: ItemSort.playCount,
             direction: SortDirection.descending,
             filters: {ItemFilterFlag.played},
-            limit: 12,
+            limit: speedDialItemLimit,
           ),
         );
     return page.items.where((song) => song.userData.playCount > 0).toList();
@@ -71,7 +73,7 @@ final speedDialItemsProvider = FutureProvider.autoDispose<List<LibraryItem>>((
       if (i < albums.length) albums[i],
     ]) {
       if (seen.add('${item.kind}:${item.id}')) result.add(item);
-      if (result.length == 9) return result;
+      if (result.length == speedDialItemLimit) return result;
     }
   }
   return result;

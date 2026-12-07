@@ -321,7 +321,38 @@ void main() {
       expect(find.text('Music'), findsWidgets);
       expect(find.text('Podcasts'), findsOneWidget);
       expect(find.text('Audiobooks'), findsOneWidget);
+      expect(find.byTooltip('Search music'), findsOneWidget);
       expect(find.text('Speed dial'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('swipes through three Speed Dial pages on a phone', (
+      tester,
+    ) async {
+      final albums = List.generate(
+        27,
+        (i) => LibraryItem(
+          id: 'dial-$i',
+          name: 'Shortcut $i',
+          kind: ItemKind.album,
+        ),
+      );
+      await pumpHome(
+        tester,
+        frequentlyPlayed: albums,
+        size: const Size(390, 844),
+      );
+
+      final pager = find.byType(PageView);
+      Finder tile(int index) =>
+          find.descendant(of: pager, matching: find.text('Shortcut $index'));
+      expect(tile(0).hitTestable(), findsOneWidget);
+      await tester.fling(pager, const Offset(-350, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(tile(9).hitTestable(), findsOneWidget);
+      await tester.fling(pager, const Offset(-350, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(tile(18).hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

@@ -48,10 +48,26 @@ class _HomePageState extends ConsumerState<HomePage> {
           'Podcasts',
           'Audiobooks',
         ].indexed)
-          ChoiceChip(
-            label: Text(label),
-            selected: _category == index,
-            onSelected: (_) => setState(() => _category = index),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ChoiceChip(
+                label: Text(label),
+                selected: _category == index,
+                onSelected: (_) => setState(() => _category = index),
+              ),
+              if (index == 2) ...[
+                const SizedBox(width: 8),
+                IconButton.filledTonal(
+                  tooltip: 'Search music',
+                  onPressed: () {
+                    ref.read(browseSearchRequestProvider.notifier).state = true;
+                    context.goNamed(Routes.browse.name);
+                  },
+                  icon: const Icon(Icons.search),
+                ),
+              ],
+            ],
           ),
       ],
     ),
@@ -386,7 +402,9 @@ class _HomePageState extends ConsumerState<HomePage> {
           SliverToBoxAdapter(
             child: ItemCarousel(
               title: 'Your top songs',
-              items: ref.watch(speedDialSongsProvider),
+              items: ref
+                  .watch(speedDialSongsProvider)
+                  .whenData((songs) => songs.take(12).toList()),
               device: _device,
               horizontalPadding: _horizontalPadding,
               onItemTap: (song) =>

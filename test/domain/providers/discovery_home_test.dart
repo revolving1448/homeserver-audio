@@ -6,14 +6,14 @@ import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 
 void main() {
   test(
-    'speed dial includes individual songs and albums and caps the visible grid',
+    'speed dial interleaves songs and albums and caps the list at three pages',
     () async {
       final songs = List.generate(
-        8,
+        20,
         (i) => LibraryItem(id: 's$i', name: 'Song $i', kind: ItemKind.song),
       );
       final albums = List.generate(
-        8,
+        20,
         (i) => LibraryItem(id: 'a$i', name: 'Album $i', kind: ItemKind.album),
       );
       final container = ProviderContainer(
@@ -24,7 +24,7 @@ void main() {
       );
       addTearDown(container.dispose);
       final shortcuts = await container.read(speedDialItemsProvider.future);
-      expect(shortcuts, hasLength(9));
+      expect(shortcuts, hasLength(27));
       expect(shortcuts.take(4), [songs[0], albums[0], songs[1], albums[1]]);
     },
   );

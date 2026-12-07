@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -36,16 +38,11 @@ class SpeedDialSection extends ConsumerWidget {
                 : LayoutBuilder(
                     builder: (context, bounds) {
                       final columns = bounds.maxWidth >= 800 ? 6 : 3;
-                      return GridView.builder(
-                        padding: EdgeInsets.zero,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: songs.length > 9 ? 9 : songs.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          mainAxisSpacing: 6,
-                          crossAxisSpacing: 6,
-                        ),
+                      return _SpeedDialPager(
+                        key: ValueKey((songs.length + 8) ~/ 9),
+                        itemCount: songs.length,
+                        columns: columns,
+                        width: bounds.maxWidth,
                         itemBuilder: (context, index) {
                           final item = songs[index];
                           return Semantics(
@@ -54,9 +51,9 @@ class SpeedDialSection extends ConsumerWidget {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12),
                               child: Material(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.surfaceContainerHighest,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                                 child: InkWell(
                                   onLongPress: () => unawaited(
                                     showLongPressContextMenuSheet(
@@ -160,6 +157,104 @@ class SpeedDialSection extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _SpeedDialPager extends StatefulWidget {
+  const _SpeedDialPager({
+    required this.itemCount,
+    required this.columns,
+    required this.width,
+    required this.itemBuilder,
+    super.key,
+  });
+
+  static const pageSize = 9;
+  static const spacing = 6.0;
+
+  final int itemCount;
+  final int columns;
+  final double width;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  State<_SpeedDialPager> createState() => _SpeedDialPagerState();
+}
+
+class _SpeedDialPagerState extends State<_SpeedDialPager> {
+  final _controller = PageController(keepPage: false);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const pageSize = _SpeedDialPager.pageSize;
+    const spacing = _SpeedDialPager.spacing;
+    final pageCount = (widget.itemCount + pageSize - 1) ~/ pageSize;
+    final tileSize =
+        (widget.width - (widget.columns - 1) * spacing) / widget.columns;
+    final rows =
+        (math.min(widget.itemCount, pageSize) + widget.columns - 1) ~/
+        widget.columns;
+    final height = rows * tileSize + (rows - 1) * spacing;
+
+    return Column(
+      children: [
+        SizedBox(
+          height: height,
+          child: PageView.builder(
+            controller: _controller,
+            physics: pageCount == 1
+                ? const NeverScrollableScrollPhysics()
+                : null,
+            onPageChanged: (page) => setState(() => _page = page),
+            itemCount: pageCount,
+            itemBuilder: (context, page) {
+              final offset = page * pageSize;
+              return GridView.builder(
+                padding: EdgeInsets.zero,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: math.min(pageSize, widget.itemCount - offset),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: widget.columns,
+                  mainAxisSpacing: spacing,
+                  crossAxisSpacing: spacing,
+                ),
+                itemBuilder: (context, index) =>
+                    widget.itemBuilder(context, offset + index),
+              );
+            },
+          ),
+        ),
+        if (pageCount > 1)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var page = 0; page < pageCount; page++)
+                IconButton(
+                  tooltip: 'Speed dial page ${page + 1} of $pageCount',
+                  isSelected: page == _page,
+                  selectedIcon: const Icon(Icons.circle),
+                  icon: const Icon(Icons.circle_outlined),
+                  iconSize: 8,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => unawaited(
+                    _controller.animateToPage(
+                      page,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOut,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

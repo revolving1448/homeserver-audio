@@ -326,6 +326,14 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   void initState() {
     super.initState();
     _searchFocusNode.addListener(_onSearchFocusChanged);
+    ref.listenManual(browseSearchRequestProvider, (_, requested) {
+      if (!requested) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !ref.read(browseSearchRequestProvider)) return;
+        ref.read(browseSearchRequestProvider.notifier).state = false;
+        _openSearch();
+      });
+    }, fireImmediately: true);
     final ItemList initialView =
         ref.read(browseViewRequestProvider) ??
         ref.read(defaultBrowseTabProvider);

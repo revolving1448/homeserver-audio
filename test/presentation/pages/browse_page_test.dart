@@ -183,11 +183,13 @@ void main() {
     MediaServerCapabilities capabilities = bothArtistScopes,
     ArtistScope? scope,
     ItemList? requestedView,
+    bool openSearch = false,
   }) => createTestApp(
     providerContainer: createProviderContainer(
       overrides: [
         if (requestedView != null)
           browseViewRequestProvider.overrideWith((_) => requestedView),
+        if (openSearch) browseSearchRequestProvider.overrideWith((_) => true),
         itemListProvider.overrideWith(createItemListMock),
         currentLibraryProvider.overrideWith(() => mockCurrentLibraryNotifier),
         librariesProvider.overrideWith(() => mockLibrariesNotifier),
@@ -359,6 +361,16 @@ void main() {
         );
       },
     );
+
+    testWidgets('opens the search field when requested by Home', (
+      tester,
+    ) async {
+      await tester.pumpWidget(getWidgetUT(openSearch: true));
+      await tester.pumpAndSettle();
+      final field = find.widgetWithIcon(TextField, JPlayer.search);
+      expect(field, findsOneWidget);
+      expect(tester.widget<TextField>(field).focusNode?.hasFocus, isTrue);
+    });
 
     testWidgets(
       '- displays view toggles',
