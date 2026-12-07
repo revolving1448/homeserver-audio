@@ -24,7 +24,7 @@ Future<void> initializeCast() async {
                   ),
                   disableDiscoveryAutostart: true,
                   startDiscoveryAfterFirstTapOnCastButton: false,
-                  physicalVolumeButtonsWillControlDeviceVolume: false,
+                  physicalVolumeButtonsWillControlDeviceVolume: true,
                 )
               : GoogleCastOptionsAndroid(
                   appId: GoogleCastDiscoveryCriteria.kDefaultApplicationId,

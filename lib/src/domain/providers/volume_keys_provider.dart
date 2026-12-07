@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/platform/volume_keys.dart';
+import 'package:jplayer/src/domain/playback/playback_target.dart';
+import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/device_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/volume_provider.dart';
@@ -13,11 +16,20 @@ final hardwareVolumeKeysProvider = Provider<HardwareVolumeKeys>(
   (ref) => PlatformVolumeKeys(),
 );
 
-final capturesVolumeKeysProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(usesSystemVolumeProvider) &&
-      ref.watch(volumeScopeProvider) != VolumeScope.system,
-);
+final capturesVolumeKeysProvider = Provider<bool>((ref) {
+  if (!ref.watch(usesSystemVolumeProvider)) return false;
+  final scope = ref.watch(volumeScopeProvider);
+  if (scope == VolumeScope.system) return false;
+
+  // The iOS Cast SDK owns volume keys for its active sender session.
+  if (Platform.isIOS && scope == VolumeScope.player) {
+    final kind = ref.watch(
+      playbackTargetProvider.select((target) => target.kind),
+    );
+    if (kind == PlaybackTargetKind.cast) return false;
+  }
+  return true;
+});
 
 final volumeKeysProvider = StateNotifierProvider<VolumeKeysNotifier, bool>(
   (ref) => VolumeKeysNotifier(ref, ref.watch(hardwareVolumeKeysProvider)),
